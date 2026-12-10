@@ -81,6 +81,38 @@ describe('EditorComponent (integración, smoke — sin inicializar Monaco)', () 
     expect(fixture.nativeElement.querySelector('.editor-window').classList.contains('no-toolbar')).toBe(false);
   });
 
+  it('muestra el botón del menú Archivo y un selector de ficheros oculto que admite varios ficheros', () => {
+    const fixture = TestBed.createComponent(EditorComponent);
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.file-menu-btn')).not.toBeNull();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input.file-input');
+    expect(input).not.toBeNull();
+    expect(input.type).toBe('file');
+    expect(input.multiple).toBe(true);
+    expect(input.accept).toBe('.asg,.s,.asm,.txt,.zip');
+  });
+
+  it('el menú Archivo sigue disponible con hideControls=true (layout móvil)', () => {
+    const fixture = TestBed.createComponent(EditorComponent);
+    fixture.componentRef.setInput('hideControls', true);
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.file-menu-btn')).not.toBeNull();
+  });
+
+  it('importFiles() no hace nada mientras Monaco no se ha inicializado', async () => {
+    const fixture = TestBed.createComponent(EditorComponent);
+    TestBed.tick();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance as any;
+    await component.importFiles([new File(['NOP'], 'a.asg')]);
+    expect(component.tabs()).toEqual([]);
+  });
+
   it('hideControls=true oculta la barra de herramientas (la sustituye la barra flotante de controles del layout móvil)', () => {
     const fixture = TestBed.createComponent(EditorComponent);
     fixture.componentRef.setInput('hideControls', true);

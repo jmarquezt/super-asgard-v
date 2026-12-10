@@ -65,7 +65,8 @@ El resultado indica qué líneas se reordenaron y cuáles se añadieron, para co
 - **Versión para móvil** con controles de ejecución adaptados.
 - Tema claro y oscuro.
 - Interfaz en **español** e **inglés**.
-- La configuración se guarda automáticamente en el navegador.
+- La configuración y el código del editor (pestañas y breakpoints) se guardan automáticamente en el navegador.
+- **Importación y exportación** del código: ficheros `.asg` sueltos o un `.zip` con todos los módulos (también arrastrando ficheros al editor).
 
 ---
 
@@ -128,7 +129,7 @@ src/app/
 │   └── services/
 │       ├── assembly/       # Lexer, analizador semántico, ensamblador y planificador estático
 │       ├── processor/      # Procesadores no segmentado, segmentado y superescalar
-│       ├── utils/          # Exportación del cronograma (PNG / CSV)
+│       ├── utils/          # Exportación del cronograma (PNG / CSV), importación/exportación y autoguardado del código
 │       └── asg.bp.ts       # Predictores de salto
 ├── features/               # Simulador (escritorio y móvil), documentación, 404
 ├── layout/                 # Estructura de página, ajustes y pantalla de carga

@@ -335,6 +335,14 @@ El editor integrado soporta varias pestañas simultáneas, cada una con su propi
 	\item \textbf{Añadir módulo}: el botón ``+'' crea un módulo adicional vacío. Al ejecutar un programa, todos los módulos abiertos se ensamblan juntos como si fueran ficheros de un mismo programa, compartiendo etiquetas y memoria de datos.
 	\item \textbf{Cerrar pestaña}: el botón ``x'' elimina el módulo de forma permanente. Esta acción no se puede revertir.
 	\item \textbf{Limpiar pestaña}: borra todo el contenido de la pestaña activa sin cerrarla.
+	\item \textbf{Archivo}: el botón con el icono de carpeta abre un menú con tres opciones:
+	\begin{itemize}
+		\item \textbf{Importar ficheros}: abre uno o varios ficheros de código (\texttt{.asg}, \texttt{.s}, \texttt{.asm} o \texttt{.txt}) o un \texttt{.zip} con varios módulos, y cada fichero se abre en una pestaña nueva. Si solo está abierta la pestaña de ejemplo sin modificar (o una pestaña vacía), se sustituye por los ficheros importados. También se pueden importar arrastrando los ficheros sobre el editor.
+		\item \textbf{Exportar pestaña}: descarga el código de la pestaña activa como fichero \texttt{.asg}.
+		\item \textbf{Exportar todo}: descarga todas las pestañas en un fichero \texttt{.zip}, con un fichero por módulo, que se puede volver a importar tal cual.
+	\end{itemize}
+	Los puntos de interrupción no se incluyen en los ficheros exportados.
+	\item \textbf{Autoguardado}: el código de todas las pestañas, junto con sus puntos de interrupción, se guarda automáticamente en el navegador y se recupera al volver a abrir la aplicación en el mismo navegador. Para conservarlo en otro equipo o compartirlo, se debe exportar a fichero.
 	\item \textbf{Planificador estático}: abre el planificador estático y carga el código de la pestaña activa.
 	\item \textbf{Puntos de interrupción}: permite añadir puntos de interrupción en las líneas deseadas, para ello basta con hacer clic en el margen izquierdo de la línea deseada, lo que hará que aparezca un punto rojo, señal de que se ha añadido correctamente.
 	\begin{itemize}
