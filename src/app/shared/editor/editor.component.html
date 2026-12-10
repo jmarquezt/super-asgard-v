@@ -69,7 +69,12 @@
 
 }
 
-<div class="editor-window shadow-lg" [class.no-toolbar]="hideControls()">
+<div class="editor-window shadow-lg" [class.no-toolbar]="hideControls()"
+     [class.drag-over]="dragOver()"
+     (dragenter)="onDragEnter($event)"
+     (dragover)="onDragOver($event)"
+     (dragleave)="onDragLeave($event)"
+     (drop)="onDrop($event)">
   <ng-container *transloco="let t">
     <div class="editor-header">
       <div class="tabs-scroll">
@@ -96,6 +101,32 @@
 
       <div class="editor-actions">
 
+        <button mat-icon-button class="file-menu-btn" [matMenuTriggerFor]="fileMenu"
+                [matTooltip]="t('EDITOR.FILE')">
+          <mat-icon>folder_open</mat-icon>
+        </button>
+
+        <mat-menu #fileMenu="matMenu">
+          <button mat-menu-item (click)="fileInput.click()" [disabled]="processor.isRunning()">
+            <mat-icon>upload_file</mat-icon>
+            <span>{{ t('EDITOR.IMPORT') }}</span>
+          </button>
+          <button mat-menu-item (click)="exportActiveTab()">
+            <mat-icon>download</mat-icon>
+            <span>{{ t('EDITOR.EXPORT_TAB') }}</span>
+          </button>
+          <button mat-menu-item (click)="exportProject()">
+            <mat-icon>folder_zip</mat-icon>
+            <span>{{ t('EDITOR.EXPORT_PROJECT') }}</span>
+          </button>
+        </mat-menu>
+
+        <input #fileInput type="file" class="file-input" multiple
+               [accept]="importAccept"
+               (change)="onImportFiles(fileInput)">
+
+        <mat-divider vertical></mat-divider>
+
         <button mat-icon-button (click)="openStaticSchedulingDialog()"
                 [matTooltip]="t('STATIC_SCHEDULER.TITLE')">
           <mat-icon>bolt</mat-icon>
@@ -112,6 +143,12 @@
 
   <div class="monaco-container">
     <div #editorContainer class="full-height-editor"></div>
+    @if (dragOver()) {
+      <div class="drop-overlay" *transloco="let t">
+        <mat-icon>upload_file</mat-icon>
+        <span>{{ t('EDITOR.DROP_FILES') }}</span>
+      </div>
+    }
   </div>
 
   <ng-container *transloco="let t">

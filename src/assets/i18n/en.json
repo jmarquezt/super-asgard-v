@@ -93,8 +93,8 @@
       },
       "EDITOR": {
         "NAME": "Code Editor and Tabs",
-        "DESCRIPTION": "The integrated editor (based on Monaco, the same engine as VS Code) supports several simultaneous tabs, each with its own independent source module:\n- New tab (+): creates an additional empty module; when you press Run/Step/Run to breakpoint, every open tab is assembled together as if they were files of the same program, sharing labels and data memory.\n- Close tab (×): removes the module immediately with no confirmation (at least one tab must always remain open).\n- Clear tab (trash icon): erases all content of the active tab without closing it, useful for starting a program from scratch without losing the other tabs.\n- Syntax highlighting: keywords, registers, directives (.data, .text...) and comments are color-coded according to the ASG language defined for Monaco.\n- Autocomplete: as you type a mnemonic, the editor suggests valid ISA instructions.\n- Bottom status bar: shows the number of open modules and the current program counter (PC) value in hexadecimal.",
-        "NOTES": "If there's an assembly error when pressing Run/Step, the exact tab and line where the error is located are activated and highlighted in red automatically, and the error message appears in the Event Log. The application does not support exporting or saving the code to a local file: tab content only lives for the current browser session."
+        "DESCRIPTION": "The integrated editor (based on Monaco, the same engine as VS Code) supports several simultaneous tabs, each with its own independent source module:\n- New tab (+): creates an additional empty module; when you press Run/Step/Run to breakpoint, every open tab is assembled together as if they were files of the same program, sharing labels and data memory.\n- Close tab (×): removes the module immediately with no confirmation (at least one tab must always remain open).\n- Clear tab (trash icon): erases all content of the active tab without closing it, useful for starting a program from scratch without losing the other tabs.\n- File (folder icon): import code files (.asg, .s, .asm, .txt) or a .zip with several modules, each into a new tab; export the active tab as an .asg file; or export every tab together as a .zip. Files can also be imported by dragging them onto the editor.\n- Syntax highlighting: keywords, registers, directives (.data, .text...) and comments are color-coded according to the ASG language defined for Monaco.\n- Autocomplete: as you type a mnemonic, the editor suggests valid ISA instructions.\n- Bottom status bar: shows the number of open modules and the current program counter (PC) value in hexadecimal.",
+        "NOTES": "If there's an assembly error when pressing Run/Step, the exact tab and line where the error is located are activated and highlighted in red automatically, and the error message appears in the Event Log. The code is saved automatically in the browser (tabs, content and breakpoints) and restored when the application is opened again in the same browser; to keep it on another computer or share it, export it to a file. Breakpoints are not included in exported files. If, when importing, only the unmodified example tab (or an empty tab) is open, it is replaced by the imported files."
       },
       "BREAKPOINTS": {
         "NAME": "Breakpoints",
@@ -1077,7 +1077,22 @@
     "CLEAR_TAB": "Clear tab",
     "CLOSE": "Close",
     "MODULE": "module",
-    "MODULES": "modules"
+    "MODULES": "modules",
+    "FILE": "File",
+    "IMPORT": "Import files…",
+    "EXPORT_TAB": "Export tab (.asg)",
+    "EXPORT_PROJECT": "Export all (.zip)",
+    "DROP_FILES": "Drop the files to import them",
+    "IMPORT_SUCCESS": "Imported {{count}} module(s)",
+    "IMPORT_WHILE_RUNNING": "Files cannot be imported while the program is running",
+    "IMPORT_ERROR": {
+      "EXTENSION": "{{file}}: unsupported file type (.asg, .s, .asm, .txt or .zip)",
+      "TOO_LARGE": "{{file}}: the file is too large",
+      "BINARY": "{{file}}: not a text file",
+      "INVALID_ZIP": "{{file}}: the .zip is damaged or cannot be read",
+      "EMPTY_ZIP": "{{file}}: the .zip contains no code files",
+      "TOO_MANY": "Too many modules ({{file}}): only the first 32 were imported"
+    }
   },
   "MEMORY": {
     "TITLE": "Memory",

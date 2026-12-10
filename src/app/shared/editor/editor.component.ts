@@ -17,15 +17,33 @@ import { MatToolbar } from '@angular/material/toolbar';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { v4 as uuidv4 } from 'uuid';
 import * as monaco from 'monaco-editor';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { AsgProcessorService, CLOCK_SPEEDS, formatClockSpeed } from '../../core/services/processor/asg.processor';
 import { AsgProcessorFactoryService } from '../../core/services/processor/asg.processor-factory';
 import { AsgAssemblerService } from '../../core/services/assembly/asg.assembler';
 import { StaticSchedulingDialogComponent } from '../static-scheduling-dialog/static-scheduling-dialog.component';
 import { asgLanguageConfig, asgLanguageTokens } from '../../core/helpers/asg.languaje';
 import { ThemeService } from '../../services/theme';
+import {
+  CodeModule,
+  IMPORT_ACCEPT,
+  PROJECT_ZIP_NAME,
+  buildProjectZip,
+  downloadFile,
+  loadWorkspace,
+  readCodeFiles,
+  sanitizeFileName,
+  saveWorkspace,
+  uniqueName,
+} from '../../core/services/utils/asg.code-files';
+
+const DEFAULT_TAB_NAME = 'main.asg';
+const DEFAULT_SOURCE = `; Ejemplo ASG\n.text\nADDI R1, R0, #10\nLOOP: SUBI R1, R1, #1\nBNEZ R1, LOOP`;
+//Espera tras el último cambio antes de autoguardar en localStorage.
+const AUTOSAVE_DELAY_MS = 500;
 
 interface TabState {
   id: string;
@@ -46,6 +64,9 @@ interface TabState {
     MatTooltip,
     MatSlider,
     MatSliderThumb,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     TranslocoDirective,
   ],
   styleUrl: './editor.component.scss',
@@ -67,6 +88,14 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   protected asgAssembler = inject(AsgAssemblerService);
   private themeService = inject(ThemeService);
   private dialog = inject(MatDialog);
+  private transloco = inject(TranslocoService);
+
+  protected readonly importAccept = IMPORT_ACCEPT;
+  //true mientras se arrastran ficheros sobre el editor (para resaltar la zona de soltar el fichero).
+  protected dragOver = signal(false);
+  private dragDepth = 0;
+  private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly flushOnUnload = () => this.flushAutosave();
 
   /**
    * Devuelve el tipo de procesador actual basado en la configuracion del usuario
@@ -112,6 +141,14 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   private lineOffsets: number[] = [0];
 
   constructor() {
+    // Autoguardado: cualquier cambio de pestañas, breakpoints o pestaña activa lanza un guardado.
+    // Los cambios de texto llegan por onDidChangeModelContent (Monaco no notifica a los signals).
+    effect(() => {
+      this.tabs();
+      this.activeTabIndex();
+      this.scheduleAutosave();
+    });
+
     effect(() => {
       const dark = this.themeService.isDark();
       if (this.editor)
@@ -184,11 +221,12 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
       colors: { 'editor.background': '#ffffff' },
     });
 
-    const firstModel = monaco.editor.createModel(
-      `; Ejemplo ASG\n.text\nADDI R1, R0, #10\nLOOP: SUBI R1, R1, #1\nBNEZ R1, LOOP`,
-      'asg',
-    );
-    this.tabs.set([{ id: uuidv4(), name: 'main.asg', model: firstModel, breakpoints: new Set() }]);
+    // Se restaura el último espacio de trabajo autoguardado; si no hay, el ejemplo inicial
+    const saved = loadWorkspace();
+    const initialModules: CodeModule[] = saved?.modules ?? [{ name: DEFAULT_TAB_NAME, source: DEFAULT_SOURCE }];
+    this.tabs.set(initialModules.map(m => this.createTab(m)));
+    const initialIndex = saved?.activeTab ?? 0;
+    this.activeTabIndex.set(initialIndex);
 
     this.editor = monaco.editor.create(element.nativeElement, {
       theme: this.themeService.isDark() ? 'asg-dark' : 'asg-light',
@@ -199,7 +237,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
       lineDecorationsWidth: 4,
       minimap: { enabled: false },
     });
-    this.editor.setModel(firstModel);
+    this.editor.setModel(this.tabs()[initialIndex].model);
 
     this.currentLineDecorations = this.editor.createDecorationsCollection([]);
     this.breakpointDecorationsCollection = this.editor.createDecorationsCollection([]);
@@ -241,7 +279,23 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
       this.hoverBreakpointDecoration.set([]);
     });
 
-    this.editor.onDidChangeModelContent(() => this.followBreakpointEdits());
+    this.editor.onDidChangeModelContent(() => {
+      this.followBreakpointEdits();
+      this.scheduleAutosave();
+    });
+    // Breakpoints restaurados del autoguardado
+    this.updateBreakpointMarkers();
+
+    window.addEventListener('beforeunload', this.flushOnUnload);
+  }
+
+  private createTab(module: CodeModule): TabState {
+    return {
+      id: uuidv4(),
+      name: module.name,
+      model: monaco.editor.createModel(module.source, 'asg'),
+      breakpoints: new Set(module.breakpoints ?? []),
+    };
   }
 
   /**
@@ -265,12 +319,149 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   }
 
   addTab() {
-    const model = monaco.editor.createModel('', 'asg');
-    this.tabs.update(tabs => [
-      ...tabs,
-      { id: uuidv4(), name: `modulo_${tabs.length + 1}.asg`, model, breakpoints: new Set() },
-    ]);
+    const tabs = this.tabs();
+    // Nombre único: tras importar puede existir ya un modulo_N.asg
+    const name = uniqueName(`modulo_${tabs.length + 1}.asg`, tabs.map(t => t.name));
+    this.tabs.update(current => [...current, this.createTab({ name, source: '' })]);
     this._switchModel(this.tabs().length - 1);
+  }
+
+  //Nueva funcionalidad: Importar / exportar
+
+  /**
+   * Ficheros elegidos con el selector del menú Archivo
+   * @param input
+   */
+  async onImportFiles(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    // Se vacía para que volver a elegir el mismo fichero dispare otra vez el evento change
+    input.value = '';
+    await this.importFiles(files);
+  }
+
+  onDragEnter(event: DragEvent) {
+    if (!this.isFileDrag(event)) return;
+    event.preventDefault();
+    this.dragDepth++;
+    this.dragOver.set(true);
+  }
+
+  onDragOver(event: DragEvent) {
+    if (!this.isFileDrag(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = this.processor.isRunning() ? 'none' : 'copy';
+  }
+
+  onDragLeave(event: DragEvent) {
+    if (!this.isFileDrag(event)) return;
+    this.dragDepth = Math.max(0, this.dragDepth - 1);
+    if (this.dragDepth === 0) this.dragOver.set(false);
+  }
+
+  async onDrop(event: DragEvent) {
+    if (!this.isFileDrag(event)) return;
+    event.preventDefault();
+    this.dragDepth = 0;
+    this.dragOver.set(false);
+    await this.importFiles(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  private isFileDrag(event: DragEvent): boolean {
+    return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+  }
+
+  /**
+   * Abre cada módulo importado en una pestaña nueva (con nombre único). Si solo está abierta la pestaña inicial sin modificar (o vacía), se sustituye en lugar de dejarla al lado
+   * @param files
+   */
+  async importFiles(files: File[]) {
+    if (files.length === 0 || !this.editor) return;
+    if (this.processor.isRunning()) {
+      this.processor.addLog(this.transloco.translate('EDITOR.IMPORT_WHILE_RUNNING'), 'warning');
+      return;
+    }
+
+    const { modules, errors } = await readCodeFiles(files);
+    for (const error of errors) {
+      this.processor.addLog(
+        this.transloco.translate(`EDITOR.IMPORT_ERROR.${error.reason}`, { file: error.file }),
+        'error',
+      );
+    }
+    if (modules.length === 0) return;
+
+    const replacePristine = this.isPristine();
+    const previous = this.tabs();
+    const kept = replacePristine ? [] : previous;
+    const names = kept.map(t => t.name);
+    const imported = modules.map(m => {
+      const name = uniqueName(m.name, names);
+      names.push(name);
+      return this.createTab({ name, source: m.source });
+    });
+
+    this.currentLineDecorations?.set([]);
+    this.errorLineDecoration?.set([]);
+    this.hoverBreakpointDecoration?.set([]);
+    this.tabs.set([...kept, ...imported]);
+    this._switchModel(kept.length);
+    // Tras cambiar de modelo: Monaco no debe tener asignado un modelo ya liberado
+    if (replacePristine) previous.forEach(t => t.model.dispose());
+
+    this.processor.addLog(
+      this.transloco.translate('EDITOR.IMPORT_SUCCESS', { count: imported.length }),
+      'success',
+    );
+  }
+
+  /**
+   * Única pestaña, con el ejemplo inicial sin tocar o vacía: se puede sustituir al importar
+   * @private
+   */
+  private isPristine(): boolean {
+    const tabs = this.tabs();
+    if (tabs.length !== 1) return false;
+    const source = tabs[0].model.getValue();
+    return source.trim() === '' || (tabs[0].name === DEFAULT_TAB_NAME && source === DEFAULT_SOURCE);
+  }
+
+  exportActiveTab() {
+    const tab = this.tabs()[this.activeTabIndex()];
+    if (!tab) return;
+    downloadFile(tab.model.getValue(), sanitizeFileName(tab.name), 'text/plain;charset=utf-8');
+  }
+
+  exportProject() {
+    const modules = this.tabs().map(tab => ({ name: tab.name, source: tab.model.getValue() }));
+    if (modules.length === 0) return;
+    // Copia a un ArrayBuffer propio: los tipos de TS no aceptan en Blob un Uint8Array<ArrayBufferLike>
+    downloadFile(buildProjectZip(modules).slice().buffer as ArrayBuffer, PROJECT_ZIP_NAME, 'application/zip');
+  }
+
+  //Funcionalidad: Autoguardado en localStorage
+
+  private scheduleAutosave() {
+    if (!this.editor) return;
+    if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+    this.autosaveTimer = setTimeout(() => this.flushAutosave(), AUTOSAVE_DELAY_MS);
+  }
+
+  private flushAutosave() {
+    if (this.autosaveTimer) {
+      clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = null;
+    }
+    const tabs = this.tabs();
+    if (!this.editor || tabs.length === 0) return;
+    saveWorkspace({
+      version: 1,
+      activeTab: this.activeTabIndex(),
+      modules: tabs.map(tab => ({
+        name: tab.name,
+        source: tab.model.getValue(),
+        breakpoints: [...tab.breakpoints].sort((a, b) => a - b),
+      })),
+    });
   }
 
   closeTab(index: number, event: MouseEvent) {
@@ -508,6 +699,8 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    window.removeEventListener('beforeunload', this.flushOnUnload);
+    this.flushAutosave();
     this.tabs().forEach(tab => tab.model.dispose());
     if (this.editor) this.editor.dispose();
   }

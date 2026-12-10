@@ -115,8 +115,8 @@
       },
       "EDITOR": {
         "NAME": "Editor de Código y Pestañas",
-        "DESCRIPTION": "El editor integrado (basado en Monaco, el mismo motor de VS Code) soporta varias pestañas simultáneas, cada una con su propio módulo de código fuente independiente:\n- Nueva pestaña (+): crea un módulo adicional vacío; al pulsar Run/Step/Run to breakpoint, todas las pestañas abiertas se ensamblan juntas como si fueran ficheros de un mismo programa, compartiendo etiquetas y memoria de datos.\n- Cerrar pestaña (×): elimina el módulo de forma inmediata y sin confirmación (siempre debe quedar al menos una pestaña abierta).\n- Vaciar pestaña (papelera): borra todo el contenido de la pestaña activa sin cerrarla, útil para empezar un programa desde cero sin perder las demás pestañas.\n- Resaltado de sintaxis: palabras clave, registros, directivas (.data, .text...) y comentarios se distinguen por color según el lenguaje ASG definido para Monaco.\n- Autocompletado: al escribir un mnemónico, el editor sugiere instrucciones válidas del ISA.\n- Barra de estado inferior: muestra el número de módulos abiertos y el valor actual del contador de programa (PC) en hexadecimal.",
-        "NOTES": "Si el código tiene errores de ensamblado al pulsar Run/Step, la pestaña y línea exactas donde está el error se activan y resaltan en rojo automáticamente, y el mensaje de error aparece en el Registro de Eventos. La aplicación no permite exportar ni guardar el código a un fichero local: el contenido de las pestañas vive solo en la sesión del navegador."
+        "DESCRIPTION": "El editor integrado (basado en Monaco, el mismo motor de VS Code) soporta varias pestañas simultáneas, cada una con su propio módulo de código fuente independiente:\n- Nueva pestaña (+): crea un módulo adicional vacío; al pulsar Run/Step/Run to breakpoint, todas las pestañas abiertas se ensamblan juntas como si fueran ficheros de un mismo programa, compartiendo etiquetas y memoria de datos.\n- Cerrar pestaña (×): elimina el módulo de forma inmediata y sin confirmación (siempre debe quedar al menos una pestaña abierta).\n- Vaciar pestaña (papelera): borra todo el contenido de la pestaña activa sin cerrarla, útil para empezar un programa desde cero sin perder las demás pestañas.\n- Archivo (carpeta): importar ficheros de código (.asg, .s, .asm, .txt) o un .zip con varios módulos, cada uno en una pestaña nueva; exportar la pestaña activa como fichero .asg; o exportar todas las pestañas juntas en un .zip. También se pueden importar ficheros arrastrándolos sobre el editor.\n- Resaltado de sintaxis: palabras clave, registros, directivas (.data, .text...) y comentarios se distinguen por color según el lenguaje ASG definido para Monaco.\n- Autocompletado: al escribir un mnemónico, el editor sugiere instrucciones válidas del ISA.\n- Barra de estado inferior: muestra el número de módulos abiertos y el valor actual del contador de programa (PC) en hexadecimal.",
+        "NOTES": "Si el código tiene errores de ensamblado al pulsar Run/Step, la pestaña y línea exactas donde está el error se activan y resaltan en rojo automáticamente, y el mensaje de error aparece en el Registro de Eventos. El código se guarda automáticamente en el navegador (pestañas, contenido y breakpoints) y se recupera al volver a abrir la aplicación en el mismo navegador; para conservarlo en otro equipo o compartirlo, expórtalo a fichero. Los breakpoints no se incluyen en los ficheros exportados. Si al importar solo está abierta la pestaña de ejemplo sin modificar (o una pestaña vacía), se sustituye por los ficheros importados."
       },
       "BREAKPOINTS": {
         "NAME": "Puntos de Interrupción (Breakpoints)",
@@ -1119,7 +1119,22 @@
     "CLEAR_TAB": "Limpiar pestaña",
     "CLOSE": "Cerrar",
     "MODULE": "módulo",
-    "MODULES": "módulos"
+    "MODULES": "módulos",
+    "FILE": "Archivo",
+    "IMPORT": "Importar ficheros…",
+    "EXPORT_TAB": "Exportar pestaña (.asg)",
+    "EXPORT_PROJECT": "Exportar todo (.zip)",
+    "DROP_FILES": "Suelta los ficheros para importarlos",
+    "IMPORT_SUCCESS": "Importados {{count}} módulo(s)",
+    "IMPORT_WHILE_RUNNING": "No se puede importar mientras el programa se está ejecutando",
+    "IMPORT_ERROR": {
+      "EXTENSION": "{{file}}: tipo de fichero no admitido (.asg, .s, .asm, .txt o .zip)",
+      "TOO_LARGE": "{{file}}: el fichero es demasiado grande",
+      "BINARY": "{{file}}: no es un fichero de texto",
+      "INVALID_ZIP": "{{file}}: el .zip está dañado o no se puede leer",
+      "EMPTY_ZIP": "{{file}}: el .zip no contiene ficheros de código",
+      "TOO_MANY": "Demasiados módulos ({{file}}): solo se han importado los 32 primeros"
+    }
   },
   "CONSOLE": {
     "TITLE": "ASG — stdout",

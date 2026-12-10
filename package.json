@@ -1,6 +1,6 @@
 {
   "name": "super-asgard-v",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "license": "EUPL-1.2",
   "scripts": {
     "ng": "ng",
@@ -37,6 +37,7 @@
     "@angular/platform-browser": "^22.2.3",
     "@angular/router": "^22.2.3",
     "@jsverse/transloco": "^8.4.0",
+    "fflate": "^0.8.2",
     "monaco-editor": "^0.57.0",
     "rxjs": "~7.8.2",
     "tslib": "^2.8.1",
